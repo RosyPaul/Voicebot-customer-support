@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VoiceBot Demo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; padding: 2rem; }
+    h1 { font-size: 1.8rem; margin-bottom: 0.5rem; color: #38bdf8; }
+    p.sub { color: #94a3b8; margin-bottom: 2rem; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; max-width: 900px; }
+    .card { background: #1e293b; border-radius: 12px; padding: 1.5rem; border: 1px solid #334155; }
+    .card h2 { font-size: 1rem; color: #7dd3fc; margin-bottom: 0.3rem; }
+    .card .badge { font-size: 0.7rem; background: #0ea5e9; color: white; border-radius: 4px; padding: 2px 6px; margin-left: 6px; vertical-align: middle; }
+    .card p { font-size: 0.85rem; color: #64748b; margin-bottom: 1rem; }
+    button { width: 100%; padding: 0.75rem; border-radius: 8px; border: none; font-size: 0.95rem; cursor: pointer; transition: all 0.2s; font-weight: 600; }
+    .btn-record { background: #ef4444; color: white; }
+    .btn-record:hover { background: #dc2626; }
+    .btn-record.recording { background: #7f1d1d; animation: pulse 1s infinite; }
+    .btn-ws { background: #8b5cf6; color: white; }
+    .btn-ws:hover { background: #7c3aed; }
+    .btn-ws.active { background: #4c1d95; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100% { opacity:1 } 50% { opacity:0.6 } }
+    .status { margin-top: 1rem; font-size: 0.82rem; padding: 0.5rem 0.75rem; border-radius: 6px; background: #0f172a; min-height: 2rem; color: #94a3b8; }
+    .status.ok { color: #4ade80; }
+    .status.err { color: #f87171; }
+    .result { margin-top: 0.75rem; }
+    .result label { font-size: 0.7rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; }
+    .result p { font-size: 0.88rem; color: #e2e8f0; background: #0f172a; padding: 0.5rem 0.75rem; border-radius: 6px; margin-top: 0.2rem; margin-bottom: 0.6rem; word-break: break-word; }
+    audio { width: 100%; margin-top: 0.75rem; border-radius: 6px; }
+    .indicator { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #64748b; margin-right: 6px; }
+    .indicator.green { background: #4ade80; }
+    .indicator.red { background: #f87171; animation: pulse 0.8s infinite; }
+  </style>
+</head>
+<body>
+  <h1>🎙️ VoiceBot Demo</h1>
+  <p class="sub">Two microphone modes — both feed the same ASR → Intent → TTS pipeline</p>
+
+  <div class="grid">
+
+    <!-- MODE 1: HTTP Record + Submit -->
+    <div class="card">
+      <h2>Mode 1: Record &amp; Submit <span class="badge">POST /mic/voicebot</span></h2>
+      <p>Hold to record, release to submit. Full audio POSTed when done.</p>
+
+      <button class="btn-record" id="btnRecord"
+        onmousedown="startRecording()" onmouseup="stopRecording()"
+        ontouchstart="startRecording()" ontouchend="stopRecording()">
+        🎤 Hold to Record
+      </button>
+
+      <div class="status" id="httpStatus">
+        <span class="indicator" id="httpDot"></span>Ready
+      </div>
+
+      <div class="result" id="httpResult" style="display:none">
+        <label>Transcript</label>
+        <p id="httpTranscript">—</p>
+        <label>Intent</label>
+        <p id="httpIntent">—</p>
+        <label>Response</label>
+        <p id="httpResponse">—</p>
+        <audio id="httpAudio" controls></audio>
+      </div>
+    </div>
+
+    <!-- MODE 2: WebSocket Real-time -->
+    <div class="card">
+      <h2>Mode 2: Real-time Stream <span class="badge">WS /ws/voicebot</span></h2>
+      <p>Connects WebSocket, streams PCM chunks live. Auto-submits on silence.</p>
+
+      <button class="btn-ws" id="btnWs" onclick="toggleWebSocket()">
+        ⚡ Start Streaming
+      </button>
+
+      <div class="status" id="wsStatus">
+        <span class="indicator" id="wsDot"></span>Disconnected
+      </div>
+
+      <div class="result" id="wsResult" style="display:none">
+        <label>Transcript</label>
+        <p id="wsTranscript">—</p>
+        <label>Intent</label>
+        <p id="wsIntent">—</p>
+        <label>Response</label>
+        <p id="wsResponse">—</p>
+        <audio id="wsAudio" controls></audio>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const API_BASE = "http://localhost:8000";
+    const WS_BASE  = "ws://localhost:8000";
+
+    // ── MODE 1: HTTP Record + Submit ────────────────────────────────────────
+    let mediaRecorder, httpChunks = [];
+
+    async function startRecording() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        httpChunks = [];
+        mediaRecorder = new MediaRecorder(stream, { mimeType: "audio/webm" });
+        mediaRecorder.ondataavailable = e => httpChunks.push(e.data);
+        mediaRecorder.start(100);
+
+        document.getElementById("btnRecord").classList.add("recording");
+        document.getElementById("btnRecord").textContent = "🔴 Recording...";
+        setStatus("http", "Recording...", "");
+        setDot("httpDot", "red");
+      } catch (err) {
+        setStatus("http", "Mic access denied: " + err.message, "err");
+      }
+    }
+
+    async function stopRecording() {
+      if (!mediaRecorder || mediaRecorder.state === "inactive") return;
+
+      mediaRecorder.stop();
+      mediaRecorder.stream.getTracks().forEach(t => t.stop());
+
+      document.getElementById("btnRecord").classList.remove("recording");
+      document.getElementById("btnRecord").textContent = "🎤 Hold to Record";
+      setStatus("http", "Processing...", "");
+      setDot("httpDot", "");
+
+      mediaRecorder.onstop = async () => {
+        const blob = new Blob(httpChunks, { type: "audio/webm" });
+        const formData = new FormData();
+        formData.append("file", blob, "recording.webm");
+
+        try {
+          const resp = await fetch(`${API_BASE}/mic/voicebot`, {
+            method: "POST",
+            body: formData,
+          });
+
+          if (!resp.ok) {
+            const err = await resp.json();
+            setStatus("http", "Error: " + (err.detail || resp.statusText), "err");
+            return;
+          }
+
+          const audioBlob = await resp.blob();
+          const audioUrl  = URL.createObjectURL(audioBlob);
+
+          document.getElementById("httpTranscript").textContent = resp.headers.get("X-Transcript") || "—";
+          document.getElementById("httpIntent").textContent =
+            (resp.headers.get("X-Intent") || "—") +
+            " (" + parseFloat(resp.headers.get("X-Confidence") || 0).toFixed(2) + ")";
+          document.getElementById("httpResponse").textContent = resp.headers.get("X-Response-Text") || "—";
+
+          const audio = document.getElementById("httpAudio");
+          audio.src = audioUrl;
+          audio.play();   // ✅ autoplay allowed — triggered by user gesture (button release)
+
+          document.getElementById("httpResult").style.display = "block";
+          setStatus("http", "Done ✓", "ok");
+          setDot("httpDot", "green");
+        } catch (err) {
+          setStatus("http", "Request failed: " + err.message, "err");
+        }
+      };
+    }
+
+    // ── MODE 2: WebSocket Real-time ─────────────────────────────────────────
+    let ws, wsStream, wsProcessor, wsContext;
+    let wsActive = false;
+
+    async function toggleWebSocket() {
+      wsActive ? stopWebSocket() : startWebSocket();
+    }
+
+    async function startWebSocket() {
+      try {
+        wsStream = await navigator.mediaDevices.getUserMedia({ audio: true, sampleRate: 16000 });
+      } catch (err) {
+        setStatus("ws", "Mic access denied: " + err.message, "err");
+        return;
+      }
+
+      ws = new WebSocket(`${WS_BASE}/ws/voicebot`);
+      ws.binaryType = "arraybuffer";
+
+      ws.onopen = () => {
+        wsActive = true;
+        document.getElementById("btnWs").textContent = "⏹ Stop Streaming";
+        document.getElementById("btnWs").classList.add("active");
+        setStatus("ws", "Connected — speak now...", "ok");
+        setDot("wsDot", "green");
+        startPCMStreaming();
+      };
+
+      ws.onmessage = (e) => {
+        if (typeof e.data === "string") {
+          const msg = JSON.parse(e.data);
+          if (msg.error) {
+            setStatus("ws", "Error: " + msg.error, "err");
+          } else if (msg.status === "processing") {
+            setStatus("ws", "Processing...", "");
+          } else if (msg.status === "ready") {
+            setStatus("ws", "Ready — speak again...", "ok");
+          } else if (msg.transcript) {
+            document.getElementById("wsTranscript").textContent = msg.transcript;
+            document.getElementById("wsIntent").textContent =
+              msg.intent + " (" + (msg.confidence || 0).toFixed(2) + ")";
+            document.getElementById("wsResponse").textContent = msg.response_text || "—";
+            document.getElementById("wsResult").style.display = "block";
+          }
+        } else {
+          // Binary = MP3 audio
+          const blob = new Blob([e.data], { type: "audio/mpeg" });
+          const url  = URL.createObjectURL(blob);
+          const audio = document.getElementById("wsAudio");
+          audio.src = url;
+          audio.play();
+        }
+      };
+
+      ws.onerror = () => setStatus("ws", "WebSocket error", "err");
+      ws.onclose = () => {
+        wsActive = false;
+        document.getElementById("btnWs").textContent = "⚡ Start Streaming";
+        document.getElementById("btnWs").classList.remove("active");
+        setStatus("ws", "Disconnected", "");
+        setDot("wsDot", "");
+      };
+    }
+
+    function startPCMStreaming() {
+      wsContext   = new AudioContext({ sampleRate: 16000 });
+      const source = wsContext.createMediaStreamSource(wsStream);
+      wsProcessor  = wsContext.createScriptProcessor(4096, 1, 1);
+
+      wsProcessor.onaudioprocess = (e) => {
+        if (!ws || ws.readyState !== WebSocket.OPEN) return;
+        const float32 = e.inputBuffer.getChannelData(0);
+        // Convert float32 → int16 PCM
+        const int16 = new Int16Array(float32.length);
+        for (let i = 0; i < float32.length; i++) {
+          int16[i] = Math.max(-32768, Math.min(32767, float32[i] * 32768));
+        }
+        ws.send(int16.buffer);
+      };
+
+      source.connect(wsProcessor);
+      wsProcessor.connect(wsContext.destination);
+    }
+
+    function stopWebSocket() {
+      if (wsProcessor) { wsProcessor.disconnect(); wsProcessor = null; }
+      if (wsContext)   { wsContext.close(); wsContext = null; }
+      if (wsStream)    { wsStream.getTracks().forEach(t => t.stop()); }
+      if (ws)          { ws.close(); }
+      wsActive = false;
+    }
+
+    // ── Helpers ─────────────────────────────────────────────────────────────
+    function setStatus(mode, msg, cls) {
+      const el = document.getElementById(mode + "Status");
+      const dot = mode === "http" ? "httpDot" : "wsDot";
+      el.className = "status " + (cls || "");
+      el.innerHTML = `<span class="indicator ${cls === 'ok' ? 'green' : cls === 'err' ? 'red' : ''}" id="${dot}"></span>${msg}`;
+    }
+
+    function setDot(id, cls) {
+      const el = document.getElementById(id);
+      if (el) el.className = "indicator " + cls;
+    }
+  </script>
+</body>
+</html>

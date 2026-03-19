@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoiceBot — Customer Support</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #080b12;
+      --surface:   #0e1420;
+      --border:    #1c2535;
+      --accent:    #00e5ff;
+      --accent2:   #7c3aed;
+      --success:   #00f5a0;
+      --warn:      #ffb347;
+      --text:      #e8edf5;
+      --muted:     #4a5568;
+      --font-head: 'Syne', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      overflow-x: hidden;
+    }
+
+    /* ── grid background ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,229,255,.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 24px 80px;
+    }
+
+    /* ── header ── */
+    header {
+      text-align: center;
+      margin-bottom: 56px;
+    }
+    .logo-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 10px;
+    }
+    .logo-icon {
+      width: 44px; height: 44px;
+      border: 1.5px solid var(--accent);
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 20px rgba(0,229,255,.25);
+    }
+    .logo-icon svg { width: 22px; height: 22px; }
+    h1 {
+      font-family: var(--font-head);
+      font-size: clamp(28px, 5vw, 42px);
+      font-weight: 800;
+      letter-spacing: -1px;
+      background: linear-gradient(135deg, var(--accent) 0%, #a78bfa 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .tagline {
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      margin-top: 6px;
+    }
+
+    /* ── main card ── */
+    .card {
+      width: 100%;
+      max-width: 680px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 40px;
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: '';
+      position: absolute;
+      top: -60px; right: -60px;
+      width: 200px; height: 200px;
+      background: radial-gradient(circle, rgba(124,58,237,.12), transparent 70%);
+      pointer-events: none;
+    }
+
+    /* ── tabs ── */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 36px;
+    }
+    .tab {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all .2s;
+      letter-spacing: .04em;
+    }
+    .tab.active {
+      background: var(--border);
+      color: var(--accent);
+    }
+    .tab:hover:not(.active) { color: var(--text); }
+
+    /* ── panels ── */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ── mic button ── */
+    .mic-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      padding: 16px 0;
+    }
+    .mic-btn {
+      width: 120px; height: 120px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      position: relative;
+      transition: all .3s;
+      outline: none;
+    }
+    .mic-btn:hover { border-color: var(--accent); box-shadow: 0 0 30px rgba(0,229,255,.15); }
+    .mic-btn.recording {
+      border-color: #ff4757;
+      box-shadow: 0 0 0 0 rgba(255,71,87,.4);
+      animation: pulse-ring 1.2s ease-out infinite;
+    }
+    .mic-btn svg { width: 40px; height: 40px; transition: all .3s; }
+    .mic-btn.recording svg path { fill: #ff4757; }
+
+    @keyframes pulse-ring {
+      0%   { box-shadow: 0 0 0 0 rgba(255,71,87,.4); }
+      70%  { box-shadow: 0 0 0 24px rgba(255,71,87,0); }
+      100% { box-shadow: 0 0 0 0 rgba(255,71,87,0); }
+    }
+
+    .mic-label {
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      text-align: center;
+    }
+    .mic-label span { color: var(--accent); }
+
+    /* ── waveform visualizer ── */
+    .visualizer {
+      width: 100%;
+      height: 56px;
+      opacity: 0;
+      transition: opacity .3s;
+    }
+    .visualizer.active { opacity: 1; }
+
+    /* ── upload panel ── */
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: 16px;
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all .25s;
+      position: relative;
+    }
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(0,229,255,.04);
+    }
+    .upload-zone input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+    .upload-icon { font-size: 36px; margin-bottom: 12px; }
+    .upload-zone p { color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .upload-zone p strong { color: var(--text); }
+    .file-name {
+      margin-top: 16px;
+      padding: 10px 16px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--accent);
+      display: none;
+    }
+    .file-name.visible { display: block; }
+
+    /* ── send button ── */
+    .send-btn {
+      width: 100%;
+      margin-top: 24px;
+      padding: 16px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent2), #4f46e5);
+      color: #fff;
+      font-family: var(--font-head);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all .25s;
+      display: none;
+    }
+    .send-btn.visible { display: block; }
+    .send-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(124,58,237,.4); }
+    .send-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+    /* ── status bar ── */
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 12px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      margin-top: 24px;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: all .3s;
+    }
+    .status.visible { opacity: 1; transform: translateY(0); }
+    .status.processing { background: rgba(0,229,255,.07); border: 1px solid rgba(0,229,255,.2); color: var(--accent); }
+    .status.success    { background: rgba(0,245,160,.07); border: 1px solid rgba(0,245,160,.2); color: var(--success); }
+    .status.error      { background: rgba(255,71,87,.07);  border: 1px solid rgba(255,71,87,.2);  color: #ff4757; }
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+    .status.processing .dot { animation: blink .8s ease-in-out infinite alternate; }
+    @keyframes blink { from { opacity: 1; } to { opacity: .2; } }
+
+    /* ── results ── */
+    .results {
+      margin-top: 32px;
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+      animation: fadeUp .4s ease;
+    }
+    .results.visible { display: flex; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 500px) { .result-grid { grid-template-columns: 1fr; } }
+
+    .result-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .result-card.full { grid-column: 1 / -1; }
+    .rc-label {
+      font-size: 10px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .rc-value {
+      font-size: 14px;
+      color: var(--text);
+      line-height: 1.5;
+      word-break: break-word;
+    }
+    .rc-value.accent { color: var(--accent); font-weight: 500; }
+    .rc-value.success { color: var(--success); }
+
+    /* confidence bar */
+    .conf-bar {
+      height: 4px;
+      background: var(--border);
+      border-radius: 99px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+    .conf-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--accent2), var(--accent));
+      transition: width .6s cubic-bezier(.4,0,.2,1);
+    }
+
+    /* ── audio player ── */
+    .audio-wrap {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .audio-wrap .rc-label { margin-bottom: 12px; }
+    audio {
+      width: 100%;
+      height: 36px;
+      filter: invert(1) hue-rotate(180deg) saturate(0.6);
+      border-radius: 8px;
+    }
+
+    /* ── latency chips ── */
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+    .chip {
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 11px;
+      background: var(--border);
+      color: var(--muted);
+    }
+    .chip span { color: var(--warn); }
+
+    /* ── intent badge ── */
+    .intent-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 6px;
+      background: rgba(124,58,237,.2);
+      border: 1px solid rgba(124,58,237,.4);
+      color: #a78bfa;
+      font-size: 12px;
+      letter-spacing: .06em;
+    }
+
+    /* ── divider ── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 8px 0;
+    }
+
+    /* scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo-row">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="1.8">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" y1="19" x2="12" y2="23"/>
+          <line x1="8" y1="23" x2="16" y2="23"/>
+        </svg>
+      </div>
+      <h1>VoiceBot</h1>
+    </div>
+    <p class="tagline">AI-Powered Customer Support Automation</p>
+  </header>
+
+  <div class="card">
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('mic')">🎙️ &nbsp;Microphone</button>
+      <button class="tab" onclick="switchTab('upload')">📁 &nbsp;Upload File</button>
+    </div>
+
+    <!-- Mic Panel -->
+    <div class="panel active" id="panel-mic">
+      <div class="mic-area">
+        <canvas class="visualizer" id="visualizer" width="600" height="56"></canvas>
+        <button class="mic-btn" id="micBtn" onclick="toggleRecording()">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path id="mic-path" d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" fill="#e8edf5"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2" stroke="#e8edf5" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="12" y1="19" x2="12" y2="23" stroke="#e8edf5" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="8" y1="23" x2="16" y2="23" stroke="#e8edf5" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <p class="mic-label" id="micLabel">Click to <span>start recording</span></p>
+      </div>
+    </div>
+
+    <!-- Upload Panel -->
+    <div class="panel" id="panel-upload">
+      <div class="upload-zone" id="dropZone">
+        <input type="file" id="fileInput" accept=".wav,.mp3,.flac,.m4a" onchange="onFileSelect(event)" />
+        <div class="upload-icon">🎵</div>
+        <p><strong>Drop audio file here</strong><br/>or click to browse<br/><br/>WAV · MP3 · FLAC · M4A</p>
+      </div>
+      <div class="file-name" id="fileName"></div>
+      <button class="send-btn" id="sendBtn" onclick="sendFile()">Send to VoiceBot</button>
+    </div>
+
+    <!-- Status -->
+    <div class="status" id="status">
+      <div class="dot"></div>
+      <span id="statusText">Processing...</span>
+    </div>
+
+    <!-- Results -->
+    <div class="results" id="results">
+      <div class="divider"></div>
+      <div class="result-grid">
+
+        <div class="result-card full">
+          <div class="rc-label">🎤 You said</div>
+          <div class="rc-value" id="resTranscript">—</div>
+        </div>
+
+        <div class="result-card">
+          <div class="rc-label">🧠 Detected intent</div>
+          <div class="rc-value"><span class="intent-badge" id="resIntent">—</span></div>
+        </div>
+
+        <div class="result-card">
+          <div class="rc-label">📊 Confidence</div>
+          <div class="rc-value accent" id="resConfidence">—</div>
+          <div class="conf-bar"><div class="conf-fill" id="confFill" style="width:0%"></div></div>
+        </div>
+
+        <div class="result-card full">
+          <div class="rc-label">💬 Bot response</div>
+          <div class="rc-value" id="resResponse">—</div>
+        </div>
+
+        <div class="result-card full audio-wrap">
+          <div class="rc-label">🔊 Audio response</div>
+          <audio id="audioPlayer" controls></audio>
+        </div>
+
+        <div class="result-card full">
+          <div class="rc-label">⚡ Performance</div>
+          <div class="chips" id="resLatency"></div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const API = '';  // same origin — FastAPI serves this file
+
+  // ── Tab switching ──────────────────────────────────────────
+  function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', (i===0&&tab==='mic')||(i===1&&tab==='upload')));
+    document.getElementById('panel-mic').classList.toggle('active', tab==='mic');
+    document.getElementById('panel-upload').classList.toggle('active', tab==='upload');
+    hideResults();
+  }
+
+  // ── Status helpers ─────────────────────────────────────────
+  function setStatus(msg, type) {
+    const el = document.getElementById('status');
+    const txt = document.getElementById('statusText');
+    el.className = `status visible ${type}`;
+    txt.textContent = msg;
+  }
+  function hideStatus() {
+    document.getElementById('status').className = 'status';
+  }
+  function hideResults() {
+    document.getElementById('results').className = 'results';
+    hideStatus();
+  }
+
+  // ── Send audio bytes to API ────────────────────────────────
+  async function sendAudio(blob, filename) {
+    setStatus('Transcribing speech...', 'processing');
+
+    const fd = new FormData()
+    fd.append('file', blob, filename)
+
+    // Send existing session ID if we have one
+    const existingSessionId = sessionStorage.getItem('voicebot_session_id')
+    if (existingSessionId) {
+        fd.append('session_id', existingSessionId)
+    }
+
+    let resp;
+    try {
+      resp = await fetch(`${API}/voicebot`, { method: 'POST', body: fd });
+    } catch(e) {
+      setStatus('Cannot reach API. Is the server running on :8000?', 'error');
+      return;
+    }
+
+    if (!resp.ok) {
+      const err = await resp.text();
+      setStatus(`API error ${resp.status}: ${err}`, 'error');
+      return;
+    }
+
+    setStatus('Generating audio response...', 'processing');
+
+    const audioBytes = await resp.arrayBuffer();
+    const headers = resp.headers;
+
+  
+    // Save session ID for next request
+    const newSessionId = resp.headers.get('X-Session-ID')
+    if (newSessionId) {
+        sessionStorage.setItem('voicebot_session_id', newSessionId)
+    }
+
+    const transcript  = headers.get('X-Transcript')      || '—';
+    const intent      = headers.get('X-Intent')          || '—';
+    const confidence  = parseFloat(headers.get('X-Confidence') || '0');
+    const responseText= headers.get('X-Response-Text')   || '—';
+    const latencyS    = headers.get('X-Total-Latency-S') || '—';
+
+    // Populate results
+    document.getElementById('resTranscript').textContent  = transcript;
+    document.getElementById('resIntent').textContent      = intent.replace(/_/g,' ');
+    document.getElementById('resConfidence').textContent  = `${(confidence*100).toFixed(1)}%`;
+    document.getElementById('confFill').style.width       = `${confidence*100}%`;
+    document.getElementById('resResponse').textContent    = responseText;
+    document.getElementById('resLatency').innerHTML       =
+      `<span class="chip">pipeline <span>${latencyS}s</span></span>`;
+
+    // Audio playback
+    const audioBlob = new Blob([audioBytes], { type: 'audio/mpeg' });
+    const audioUrl  = URL.createObjectURL(audioBlob);
+    const player    = document.getElementById('audioPlayer');
+    player.src      = audioUrl;
+    player.play();
+
+    setStatus('Done!', 'success');
+    document.getElementById('results').className = 'results visible';
+  }
+
+  // ── File upload panel ──────────────────────────────────────
+  let selectedFile = null;
+
+  function onFileSelect(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    selectedFile = file;
+    const fn = document.getElementById('fileName');
+    fn.textContent = `📎 ${file.name} (${(file.size/1024).toFixed(1)} KB)`;
+    fn.className = 'file-name visible';
+    document.getElementById('sendBtn').className = 'send-btn visible';
+    hideResults();
+  }
+
+  // Drag and drop
+  const dz = document.getElementById('dropZone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault();
+    dz.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      selectedFile = file;
+      const fn = document.getElementById('fileName');
+      fn.textContent = `📎 ${file.name} (${(file.size/1024).toFixed(1)} KB)`;
+      fn.className = 'file-name visible';
+      document.getElementById('sendBtn').className = 'send-btn visible';
+    }
+  });
+
+  async function sendFile() {
+    if (!selectedFile) return;
+    document.getElementById('sendBtn').disabled = true;
+    await sendAudio(selectedFile, selectedFile.name);
+    document.getElementById('sendBtn').disabled = false;
+  }
+
+  // ── Microphone recording ───────────────────────────────────
+  let mediaRecorder = null;
+  let audioChunks   = [];
+  let isRecording   = false;
+  let audioCtx      = null;
+  let analyser      = null;
+  let animFrame     = null;
+  let micStream     = null;
+
+  async function toggleRecording() {
+    if (isRecording) {
+      stopRecording();
+    } else {
+      await startRecording();
+    }
+  }
+
+  async function startRecording() {
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    } catch(e) {
+      setStatus('Microphone access denied. Please allow mic permissions.', 'error');
+      document.getElementById('status').classList.add('visible');
+      return;
+    }
+
+    audioChunks = [];
+    mediaRecorder = new MediaRecorder(micStream);
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+    mediaRecorder.onstop = async () => {
+      const blob = new Blob(audioChunks, { type: 'audio/webm' });
+      stopVisualizer();
+      await sendAudio(blob, 'recording.webm');
+    };
+
+    mediaRecorder.start(100);
+    isRecording = true;
+
+    document.getElementById('micBtn').classList.add('recording');
+    document.getElementById('micLabel').innerHTML = 'Click to <span style="color:#ff4757">stop recording</span>';
+    hideResults();
+    startVisualizer(micStream);
+  }
+
+  function stopRecording() {
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+      mediaRecorder.stop();
+    }
+    if (micStream) {
+      micStream.getTracks().forEach(t => t.stop());
+    }
+    isRecording = false;
+    document.getElementById('micBtn').classList.remove('recording');
+    document.getElementById('micLabel').innerHTML = 'Click to <span>start recording</span>';
+  }
+
+  // ── Waveform visualizer ────────────────────────────────────
+  function startVisualizer(stream) {
+    const canvas = document.getElementById('visualizer');
+    const ctx    = canvas.getContext('2d');
+    canvas.classList.add('active');
+
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const source = audioCtx.createMediaStreamSource(stream);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 128;
+    source.connect(analyser);
+
+    const bufLen = analyser.frequencyBinCount;
+    const dataArr = new Uint8Array(bufLen);
+    const W = canvas.width, H = canvas.height;
+
+    function draw() {
+      animFrame = requestAnimationFrame(draw);
+      analyser.getByteFrequencyData(dataArr);
+      ctx.clearRect(0, 0, W, H);
+
+      const barW = (W / bufLen) * 1.8;
+      let x = 0;
+      for (let i = 0; i < bufLen; i++) {
+        const barH = (dataArr[i] / 255) * H;
+        const alpha = 0.4 + (dataArr[i]/255)*0.6;
+        ctx.fillStyle = `rgba(0,229,255,${alpha})`;
+        ctx.beginPath();
+        ctx.roundRect(x, H - barH, barW - 2, barH, 2);
+        ctx.fill();
+        x += barW + 1;
+      }
+    }
+    draw();
+  }
+
+  function stopVisualizer() {
+    if (animFrame) cancelAnimationFrame(animFrame);
+    if (audioCtx) audioCtx.close();
+    const canvas = document.getElementById('visualizer');
+    canvas.classList.remove('active');
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+  }
+</script>
+</body>
+</html>

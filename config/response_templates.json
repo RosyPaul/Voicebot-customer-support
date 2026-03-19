@@ -1,0 +1,46 @@
+{
+  "order_status": {
+    "default": "I can help you check your order status. Could you please provide your order ID? Our team is processing orders and you should receive an update within 24-48 hours.",
+    "follow_up": "Your order is currently being processed. You will receive a tracking number via email once it has been shipped."
+  },
+  "cancel_order": {
+    "default": "I understand you'd like to cancel your order. I can process a cancellation for orders that haven't been shipped yet. Please share your order ID and I'll take care of it right away.",
+    "follow_up": "Your cancellation request has been received. You will receive a confirmation email within 2 business hours."
+  },
+  "request_refund": {
+    "default": "I'm sorry to hear you'd like a refund. Our refund policy allows returns within 30 days of purchase. Please provide your order ID and the reason for the refund, and I'll initiate the process.",
+    "follow_up": "Your refund request has been submitted. Refunds typically take 5-7 business days to reflect in your account."
+  },
+  "subscription_upgrade": {
+    "default": "Great choice! I can help you upgrade your subscription. We have several plans available including our Premium and Enterprise tiers. Would you like me to walk you through the available options?",
+    "follow_up": "Your upgrade has been processed successfully. Your new plan will take effect immediately and you'll receive a confirmation email shortly."
+  },
+  "subscription_cancel": {
+    "default": "I'm sorry to hear you'd like to cancel your subscription. Before I proceed, may I ask if there's a specific reason? We may be able to offer you a better solution. If you'd still like to cancel, I'll process that for you.",
+    "follow_up": "Your subscription cancellation has been processed. You will continue to have access until the end of your current billing period."
+  },
+  "billing_inquiry": {
+    "default": "I can help you with your billing inquiry. Could you please specify what you'd like to know — your current charges, payment method, billing history, or invoice details?",
+    "follow_up": "Your billing information has been updated. You will receive a confirmation email with the details."
+  },
+  "technical_support": {
+    "default": "I'm here to help with any technical issues you're experiencing. Could you please describe the problem in detail? Including any error messages you see would be very helpful.",
+    "follow_up": "Thank you for the details. I'm escalating this to our technical support team. You'll receive a follow-up within 4 hours via email."
+  },
+  "account_password_reset": {
+    "default": "I can help you reset your password. A password reset link will be sent to your registered email address. Please check your inbox and spam folder. The link will be valid for 24 hours.",
+    "follow_up": "The password reset email has been sent. If you don't receive it within 5 minutes, please check your spam folder or contact us again."
+  },
+  "product_information": {
+    "default": "I'd be happy to provide information about our products. Could you please specify which product or feature you're interested in? I can help with specifications, pricing, availability, and compatibility.",
+    "follow_up": "I hope that information was helpful. Is there anything else you'd like to know about our products or services?"
+  },
+  "general_greeting": {
+    "default": "Hello! Welcome to our customer support. I'm your virtual assistant and I'm here to help you today. How can I assist you?",
+    "follow_up": "Is there anything else I can help you with today? I'm happy to assist with orders, billing, technical support, or any other questions."
+  },
+  "fallback": {
+    "default": "I apologize, but I wasn't able to fully understand your request. Could you please rephrase or provide more details? You can ask about order status, refunds, billing, technical support, or account issues.",
+    "low_confidence": "I'm not entirely sure I understood your question correctly. Let me connect you with a human agent who can better assist you. Alternatively, could you please clarify what you need help with?"
+  }
+}

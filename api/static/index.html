@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VoiceBot — Customer Support</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f1117;
+      color: #e0e0e0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      background: #1a1d27;
+      border-radius: 16px;
+      padding: 36px 32px;
+      width: 100%;
+      max-width: 560px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.4);
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #fff;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: #666;
+      margin-bottom: 32px;
+    }
+
+    /* ── Tabs ── */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #2e3245;
+      border-radius: 8px;
+      background: transparent;
+      color: #888;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab.active {
+      background: #5865f2;
+      border-color: #5865f2;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ── Mic button ── */
+    .mic-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 24px 0;
+    }
+
+    #micBtn {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      border: none;
+      background: #5865f2;
+      cursor: pointer;
+      font-size: 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      box-shadow: 0 0 0 0 rgba(88,101,242,0.4);
+    }
+
+    #micBtn.recording {
+      background: #ed4245;
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%   { box-shadow: 0 0 0 0 rgba(237,66,69,0.5); }
+      70%  { box-shadow: 0 0 0 18px rgba(237,66,69,0); }
+      100% { box-shadow: 0 0 0 0 rgba(237,66,69,0); }
+    }
+
+    #micBtn:disabled { opacity: 0.4; cursor: not-allowed; animation: none; }
+
+    .mic-label {
+      font-size: 0.9rem;
+      color: #888;
+    }
+
+    /* ── File upload ── */
+    .upload-area {
+      border: 2px dashed #2e3245;
+      border-radius: 10px;
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s;
+      margin-bottom: 16px;
+    }
+
+    .upload-area:hover, .upload-area.dragover {
+      border-color: #5865f2;
+    }
+
+    .upload-area .icon { font-size: 2rem; margin-bottom: 8px; }
+    .upload-area p { font-size: 0.9rem; color: #888; }
+    .upload-area span { color: #5865f2; font-weight: 600; }
+
+    #fileInput { display: none; }
+
+    #fileName {
+      font-size: 0.85rem;
+      color: #5865f2;
+      margin-bottom: 12px;
+      min-height: 18px;
+    }
+
+    /* ── Submit button ── */
+    #submitBtn {
+      width: 100%;
+      padding: 13px;
+      background: #5865f2;
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-top: 4px;
+    }
+
+    #submitBtn:hover { background: #4752c4; }
+    #submitBtn:disabled { background: #2e3245; color: #555; cursor: not-allowed; }
+
+    /* ── Status ── */
+    .status-bar {
+      margin-top: 20px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      display: none;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-bar.info    { display: flex; background: #1e2a3a; color: #7eb8f7; }
+    .status-bar.success { display: flex; background: #1a2e1a; color: #57f287; }
+    .status-bar.error   { display: flex; background: #2e1a1a; color: #ed4245; }
+
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(126,184,247,0.3);
+      border-top-color: #7eb8f7;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Results ── */
+    .results {
+      margin-top: 20px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .results.visible { display: flex; }
+
+    .result-card {
+      background: #0f1117;
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-size: 0.88rem;
+    }
+
+    .result-card .label {
+      font-size: 0.75rem;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+    }
+
+    .result-card .value { color: #e0e0e0; line-height: 1.5; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #5865f220;
+      color: #5865f2;
+      border: 1px solid #5865f240;
+    }
+
+    .confidence { color: #57f287; font-weight: 600; }
+
+    audio {
+      width: 100%;
+      margin-top: 6px;
+      border-radius: 6px;
+      accent-color: #5865f2;
+    }
+
+    .latency {
+      font-size: 0.78rem;
+      color: #555;
+      text-align: right;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>🎙️ VoiceBot</h1>
+  <p class="subtitle">AI-powered customer support — speak or upload audio</p>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('mic')">🎤 Microphone</button>
+    <button class="tab" onclick="switchTab('file')">📁 Upload File</button>
+  </div>
+
+  <!-- Mic Panel -->
+  <div class="panel active" id="micPanel">
+    <div class="mic-wrap">
+      <button id="micBtn" onclick="toggleRecording()">🎤</button>
+      <span class="mic-label" id="micLabel">Click to start recording</span>
+    </div>
+  </div>
+
+  <!-- File Panel -->
+  <div class="panel" id="filePanel">
+    <div class="upload-area" id="dropZone" onclick="document.getElementById('fileInput').click()">
+      <div class="icon">📂</div>
+      <p>Drag & drop or <span>browse</span></p>
+      <p style="font-size:0.78rem; margin-top:6px;">WAV · MP3 · FLAC</p>
+    </div>
+    <div id="fileName"></div>
+    <input type="file" id="fileInput" accept=".wav,.mp3,.flac" onchange="onFileSelect(event)" />
+    <button id="submitBtn" disabled onclick="submitFile()">Send to VoiceBot</button>
+  </div>
+
+  <!-- Status -->
+  <div class="status-bar" id="statusBar">
+    <div class="spinner" id="spinner"></div>
+    <span id="statusText"></span>
+  </div>
+
+  <!-- Results -->
+  <div class="results" id="results">
+    <div class="result-card">
+      <div class="label">Transcript</div>
+      <div class="value" id="rTranscript">—</div>
+    </div>
+    <div class="result-card">
+      <div class="label">Detected Intent</div>
+      <div class="value">
+        <span class="badge" id="rIntent">—</span>
+        <span class="confidence" id="rConfidence" style="margin-left:10px;"></span>
+      </div>
+    </div>
+    <div class="result-card">
+      <div class="label">Bot Response (text)</div>
+      <div class="value" id="rResponse">—</div>
+    </div>
+    <div class="result-card">
+      <div class="label">Bot Response (audio)</div>
+      <audio id="rAudio" controls></audio>
+    </div>
+    <div class="latency" id="rLatency"></div>
+  </div>
+</div>
+
+<script>
+  const API_BASE = "http://localhost:8000";
+
+  // ── Tab switching ──────────────────────────────────────────
+  function switchTab(tab) {
+    document.querySelectorAll(".tab").forEach((t, i) => {
+      t.classList.toggle("active", (i === 0 && tab === "mic") || (i === 1 && tab === "file"));
+    });
+    document.getElementById("micPanel").classList.toggle("active", tab === "mic");
+    document.getElementById("filePanel").classList.toggle("active", tab === "file");
+    clearResults();
+  }
+
+  // ── Status helpers ─────────────────────────────────────────
+  function setStatus(msg, type = "info", showSpinner = true) {
+    const bar = document.getElementById("statusBar");
+    const text = document.getElementById("statusText");
+    const spinner = document.getElementById("spinner");
+    bar.className = "status-bar " + type;
+    text.textContent = msg;
+    spinner.style.display = showSpinner ? "block" : "none";
+  }
+
+  function clearResults() {
+    document.getElementById("results").classList.remove("visible");
+    document.getElementById("statusBar").className = "status-bar";
+  }
+
+  // ── File upload ────────────────────────────────────────────
+  let selectedFile = null;
+
+  function onFileSelect(e) {
+    selectedFile = e.target.files[0];
+    if (selectedFile) {
+      document.getElementById("fileName").textContent = `✅ ${selectedFile.name}`;
+      document.getElementById("submitBtn").disabled = false;
+    }
+  }
+
+  // Drag & drop
+  const dropZone = document.getElementById("dropZone");
+  dropZone.addEventListener("dragover", e => { e.preventDefault(); dropZone.classList.add("dragover"); });
+  dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+  dropZone.addEventListener("drop", e => {
+    e.preventDefault();
+    dropZone.classList.remove("dragover");
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      selectedFile = file;
+      document.getElementById("fileName").textContent = `✅ ${file.name}`;
+      document.getElementById("submitBtn").disabled = false;
+    }
+  });
+
+  async function submitFile() {
+    if (!selectedFile) return;
+    await sendToVoiceBot(selectedFile);
+  }
+
+  // ── Microphone recording ───────────────────────────────────
+  let mediaRecorder = null;
+  let audioChunks = [];
+  let isRecording = false;
+
+  async function toggleRecording() {
+    if (!isRecording) {
+      await startRecording();
+    } else {
+      stopRecording();
+    }
+  }
+
+  async function startRecording() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorder = new MediaRecorder(stream, { mimeType: "audio/webm" });
+      audioChunks = [];
+
+      mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+
+      mediaRecorder.onstop = async () => {
+        const blob = new Blob(audioChunks, { type: "audio/webm" });
+        const file = new File([blob], "recording.webm", { type: "audio/webm" });
+        stream.getTracks().forEach(t => t.stop());
+        await sendToVoiceBot(file);
+      };
+
+      mediaRecorder.start();
+      isRecording = true;
+
+      const btn = document.getElementById("micBtn");
+      btn.classList.add("recording");
+      btn.textContent = "⏹";
+      document.getElementById("micLabel").textContent = "Recording... click to stop";
+      clearResults();
+
+    } catch (err) {
+      setStatus("Microphone access denied. Please allow microphone permissions.", "error", false);
+    }
+  }
+
+  function stopRecording() {
+    if (mediaRecorder && mediaRecorder.state !== "inactive") {
+      mediaRecorder.stop();
+    }
+    isRecording = false;
+    const btn = document.getElementById("micBtn");
+    btn.classList.remove("recording");
+    btn.textContent = "🎤";
+    document.getElementById("micLabel").textContent = "Click to start recording";
+  }
+
+  // ── Core: send audio to /voicebot ──────────────────────────
+  async function sendToVoiceBot(file) {
+    setStatus("Sending audio to VoiceBot...", "info", true);
+    document.getElementById("results").classList.remove("visible");
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      setStatus("Processing: transcribing speech...", "info", true);
+
+      const response = await fetch(`${API_BASE}/voicebot`, {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({ detail: response.statusText }));
+        throw new Error(err.detail || "Unknown error");
+      }
+
+      setStatus("Generating audio response...", "info", true);
+
+      // Read headers
+      const transcript  = response.headers.get("X-Transcript") || "—";
+      const intent      = response.headers.get("X-Intent") || "—";
+      const confidence  = parseFloat(response.headers.get("X-Confidence") || "0");
+      const latency     = response.headers.get("X-Total-Latency-S") || "—";
+      const responseText = response.headers.get("X-Response-Text") || "—";
+
+      // Read audio blob
+      const audioBlob = await response.blob();
+      const audioUrl  = URL.createObjectURL(audioBlob);
+
+      // Populate results
+      document.getElementById("rTranscript").textContent  = transcript;
+      document.getElementById("rIntent").textContent      = intent.replace(/_/g, " ");
+      document.getElementById("rConfidence").textContent  = `${(confidence * 100).toFixed(1)}%`;
+      document.getElementById("rResponse").textContent    = responseText;
+      document.getElementById("rLatency").textContent     = `⚡ Total latency: ${latency}s`;
+
+      const audio = document.getElementById("rAudio");
+      audio.src = audioUrl;
+      audio.load();
+
+      // Autoplay — works because user triggered the action
+      audio.play().catch(() => {});
+
+      document.getElementById("results").classList.add("visible");
+      setStatus("Done!", "success", false);
+
+    } catch (err) {
+      setStatus(`Error: ${err.message}`, "error", false);
+    }
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+# VoiceBot Customer Support — Python Dependencies
+# Install with: pip install -r requirements.txt
+
+# ── Core Framework ────────────────────────────────────────────
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+pydantic==2.7.1
+python-multipart==0.0.9
+
+# ── ASR ───────────────────────────────────────────────────────
+openai-whisper==20231117
+transformers==4.41.2
+torch>=2.1.0
+torchaudio>=2.1.0
+librosa==0.10.2
+soundfile==0.12.1
+pydub==0.25.1              # audio format conversion (webm/ogg → wav)
+jiwer==3.0.3           # WER evaluation
+
+# ── NLP / Intent Classification ───────────────────────────────
+# transformers already included above
+datasets==2.19.2
+scikit-learn==1.4.2
+accelerate==0.30.1
+sentencepiece==0.2.0
+
+# ── Response Generation (optional LLM) ───────────────────────
+# transformers already included
+
+# ── TTS ───────────────────────────────────────────────────────
+gTTS==2.5.1
+# Coqui TTS (optional, higher quality):
+# TTS==0.22.0          # uncomment to install Coqui
+
+# ── Utilities ────────────────────────────────────────────────
+pyyaml==6.0.1
+numpy==1.26.4
+pandas==2.2.2
+matplotlib==3.9.0
+seaborn==0.13.2
+requests==2.32.2
+tqdm==4.66.4
+httpx==0.27.0          # async HTTP client for tests
+
+# ── Microphone Client ─────────────────────────────────────────
+sounddevice==0.4.6         # microphone recording
+playsound==1.3.0           # audio playback
+
+# ── Microphone Client ─────────────────────────────────────────
+sounddevice==0.4.6         # microphone recording
+soundfile==0.12.1          # WAV encoding (already listed above)
+playsound==1.3.0           # audio playback
+
+# ── Dev / Testing ─────────────────────────────────────────────
+pytest==8.2.1
+pytest-asyncio==0.23.7
+
+# ── Optional / Future ─────────────────────────────────────────
+hf_xet                     # Hugging Face Explainable Transformers (for model interpretability)
+groq                       # Groq SDK for hardware acceleration (optional)
+python-dotenv              # for environment variable management (optional)
+edge-tts                    # Microsoft Edge TTS (optional, higher quality)

@@ -1,0 +1,56 @@
+app:
+  name: "VoiceBot Customer Support"
+  version: "1.0.0"
+  debug: false
+  log_level: "INFO"
+  log_dir: "logs"
+
+asr:
+  model_name: "openai/whisper-tiny"
+  device: "cuda"          # "cuda" or "cpu"
+  language: "en"
+  task: "transcribe"
+  chunk_length_s: 30
+  supported_formats:
+    - "wav"
+    - "mp3"
+    - "flac"
+
+intent:
+  model_dir: "models/intent_classifier"
+  base_model: "distilbert-base-uncased"
+  max_length: 128
+  confidence_threshold: 0.15
+  num_labels: 11
+  labels:
+      - "account_password_reset"
+      - "billing_inquiry"
+      - "cancel_order"
+      - "general_greeting"
+      - "gratitude"
+      - "order_status"
+      - "product_information"
+      - "request_refund"
+      - "subscription_cancel"
+      - "subscription_upgrade"
+      - "technical_support"
+
+response:
+  use_llm: false          # set true to use transformer-based generation
+  max_response_length: 200
+  templates_file: "config/response_templates.json"
+
+tts:
+  engine: "edge"          # "gtts" or "coqui"
+  edge_voice: "en-US-JennyNeural"
+  language: "en"
+  slow: false
+  output_dir: "logs/audio_outputs"
+  coqui:
+    model_name: "tts_models/en/ljspeech/tacotron2-DDC"
+
+api:
+  host: "0.0.0.0"
+  port: 8000
+  max_audio_size_mb: 25
+  temp_dir: "logs/temp"
