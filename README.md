@@ -485,6 +485,16 @@ python evaluation/evaluate.py
 # API documentation
 open http://localhost:8000/docs
 ```
+## Model Weights
+
+The trained intent classifier model is not included in this repository due to size.
+
+To generate the model:
+1. Run `python data/dataset.py`
+2. Run `python nlp/train_intent.py`
+
+Training takes ~5-10 minutes on GPU and achieves 93% accuracy.
+
 
 ---
 
